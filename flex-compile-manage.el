@@ -72,7 +72,7 @@ is set.")
 (cl-defmethod initialize-instance ((this flex-compile-manager) &optional slots)
   "Initialize instance THIS with arguments SLOTS."
   (with-slots (entries) this
-    (setq entries (list (no-op-flex-compiler nil))))
+    (setq entries (list (no-op-flex-compiler))))
   (cl-call-next-method this slots))
 
 (cl-defmethod config-persistable-load ((this flex-compile-manager))
