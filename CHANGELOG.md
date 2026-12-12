@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
 ## [Unreleased]
+### Changed
+- Decouple Org export rendering from the `rend` program.  The `render-file'
+  `open-file' option now calls the `flex-compiler-org-export-render' method,
+  which defaults to opening the output with `browse-url-of-file'; override
+  the method to render with another program (e.g. `rend').
 
 
 ## [1.8.1] - 2026-08-19

@@ -31,12 +31,25 @@
 ;; Compiler that exports Org mode to external formats and then shows the
 ;; output in the browser.  Only HTML is currently supported.
 ;;
-;; The `Render File' functionality for the `open-file' property needs the Python
-;; program at `https://github.com/plandes/rend', which is installed with
-;; `pip install zensols.rend'.
+;; The `Render File' functionality for the `open-file' property displays the
+;; output using the `flex-compiler-org-export-render' method, whose default
+;; implementation opens the file in a browser via `browse-url-of-file'.
+;;
+;; Rendering is not tied to any particular external program.  To render with
+;; another, override the method outside this library.  For example, to use
+;; the Python program at `https://github.com/plandes/rend' (installed with
+;; `pip install zensols.rend'):
+;;
+;;     (cl-defmethod flex-compiler-org-export-render
+;;         ((this org-export-flex-compiler) (file-name string))
+;;       (shell-command (format "rend show '%s' &" file-name)))
+;;
+;; Specialize on a subclass of `org-export-flex-compiler' to change rendering
+;; for only some compiler instances.
 
 ;;; Code:
 
+(require 'browse-url)
 (require 'flex-compile-manage)
 
 (config-manage-declare-functions
@@ -51,7 +64,10 @@
    (open-file :initarg :open-file
 	      :initform 'default-org-mode
 	      :type symbol
-	      :documentation "The method to open the file after exported.")
+	      :documentation "\
+The method to open the file after exported.  When `render-file', the output is
+rendered by the `flex-compiler-org-export-render' method, which defaults to
+opening the file in a browser.")
    (output-directory :initarg :start-directory
 		     :initform nil
 		     :type (or null string)
@@ -156,6 +172,18 @@ THIS is the object instance."
 	   (dst (file-name-nondirectory src)))
       (concat (file-name-as-directory output-directory) dst))))
 
+(cl-defmethod flex-compiler-org-export-render ((this org-export-flex-compiler)
+					       (file-name string))
+  "Render the exported output FILE-NAME for THIS compiler.
+
+The default implementation shows the file in a browser using
+`browse-url-of-file', which dispatches on `browse-url-browser-function'.
+Override this method outside this library to render the output with another
+program."
+  (ignore this)
+  (message "Showing file %s" file-name)
+  (browse-url-of-file file-name))
+
 (cl-defmethod flex-compiler-compile ((this org-export-flex-compiler))
   "Export the Org mode file and open the resulting file in a browser.
 
@@ -163,21 +191,20 @@ By default, this uses `org-twbs-export-to-html' set on the `export-format' slot.
 
 THIS is the object instance."
   (config-prop-entry-set-required this)
-  (cl-flet ((om-render-file (file-name)
-	      (message "Showing file %s" file-name)
-	      (shell-command (format "rend show '%s' &" file-name))))
-    (with-slots (export-format config-file open-file) this
-      (with-current-buffer (flex-compiler-conf-file-buffer this)
-	(let* ((open-fn (cl-case open-file
-			  (default-org-mode #'org-open-file)
-			  (render-file #'om-render-file)
-			  (none #'identity)))
-	       (src (save-excursion (call-interactively export-format)))
-	       (dst (flex-compiler-org-export-dest this)))
-	  (rename-file src dst t)
-	  (message "Exported file to %s" dst)
-	  ;; call the function to open the file if configured
-	  (funcall open-fn dst)))))
+  (with-slots (export-format config-file open-file) this
+    (with-current-buffer (flex-compiler-conf-file-buffer this)
+      (let* ((open-fn (cl-case open-file
+			(default-org-mode #'org-open-file)
+			(render-file (lambda (file-name)
+				       (flex-compiler-org-export-render
+					this file-name)))
+			(none #'identity)))
+	   (src (save-excursion (call-interactively export-format)))
+	   (dst (flex-compiler-org-export-dest this)))
+	(rename-file src dst t)
+	(message "Exported file to %s" dst)
+	;; call the function to open the file if configured
+	(funcall open-fn dst))))
   (with-slots (frame-focus-command frame-focus-delay) this
     (when (and frame-focus-command (> (length frame-focus-command) 0))
       (sit-for frame-focus-delay)

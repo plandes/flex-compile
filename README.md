@@ -388,7 +388,9 @@ then shows the output in the browser.  Only HTML is currently supported.
 Properties:
   * Config File: The file to use for *configuring* the compiler.
   * Export Fn: The Org mode export function.
-  * Open File: Whether to open the file after exported.
+  * Open File: Whether to open the file after exported.  The `render-file'
+    option calls the `flex-compiler-org-export-render' method, which defaults
+    to showing the output with `browse-url-of-file'.
   * Output Directory: The output directory.
   * Frame Focus Command: 
     The command to refocus the Emacs frame after rendering the output (browser).
