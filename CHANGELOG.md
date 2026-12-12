@@ -6,6 +6,10 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 
 ## [Unreleased]
+### Added
+- `markdown-export` compiler that compiles Markdown to self-contained HTML
+  with `pandoc` (GFM, browser rendered) mirroring the `org-export` compiler.
+
 ### Changed
 - Decouple Org export rendering from the `rend` program.  The `render-file'
   `open-file' option now calls the `flex-compiler-org-export-render' method,

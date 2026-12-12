@@ -44,6 +44,7 @@
 (require 'flex-compile-command)
 (require 'flex-compile-choice-program)
 (require 'flex-compile-org-export)
+(require 'flex-compile-markdown-export)
 (require 'flex-compile-xml-validate)
 (require 'flex-compile-python)
 (require 'flex-compile-clojure)
