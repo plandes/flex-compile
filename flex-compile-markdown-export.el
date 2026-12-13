@@ -1,4 +1,4 @@
-;;; flex-compile-markdown-export.el --- ;;; Pandoc-based Markdown compiler  -*- lexical-binding: t; -*-
+;;; flex-compile-markdown-export.el --- Pandoc-based Markdown compiler  -*- lexical-binding: t; -*-
 
 ;; Copyright (C) 2015 - 2026 Paul Landes
 
