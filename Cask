@@ -7,7 +7,7 @@
 
 (package-file "flex-compile.el")
 
-(files "*.el" "doc/*.texi" (:exclude ".dir-locals.el"))
+(files "*.el" "flex-compile-markdown-export.css" "doc/*.texi" (:exclude ".dir-locals.el"))
 
 (development
  (depends-on "package-lint")

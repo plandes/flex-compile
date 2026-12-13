@@ -32,7 +32,9 @@
 ;; [pandoc](https://pandoc.org), which must be installed on the `exec-path'
 ;; (e.g. `apt install pandoc'), and then shows the output in the browser.
 ;; The buffer (including unsaved changes) is piped to pandoc as GitHub
-;; Flavored Markdown, and the `css-file' property adds a style sheet.
+;; Flavored Markdown.  Output is styled with the bundled GitHub style sheet
+;; unless the `css-file' property overrides it (the empty string disables
+;; styling); see `flex-compiler-markdown-export-css'.
 ;;
 ;; Rendering is not tied to any particular external program.  To render with
 ;; another, override the method outside this library.  For example, to use
@@ -49,13 +51,20 @@
 (require 'subr-x)
 (require 'flex-compile-manage)
 
+(defconst flex-compile-markdown-export--library-dir
+  (file-name-directory (or load-file-name buffer-file-name))
+  "Directory containing this library and its data files.")
+
 ;;; func file compiler
 (defclass markdown-export-flex-compiler (conf-file-flex-compiler)
   ((css-file :initarg :css-file
 	     :initform nil
 	     :type (or null string)
 	     :documentation "\
-An optional cascading style sheet embedded in the generated HTML output.")
+The cascading style sheet embedded in the generated HTML output.  When nil
+use the bundled GitHub style sheet (see
+`flex-compiler-markdown-export-css'); when the empty string, use no style
+sheet.")
    (output-directory :initarg :start-directory
 		     :initform nil
 		     :type (or null string)
@@ -84,7 +93,7 @@ browser.  Only HTML is currently supported.")
   (let ((props (list (config-file-prop
 		      :object-name 'css-file
 		      :prop-entry this
-		      :prompt "Cascading style sheet for the output (or RET for None)"
+		      :prompt "Cascading style sheet for the output (RET for GitHub default)"
 		      :required nil
 		      :input-type 'last)
 		     (config-directory-prop
@@ -154,6 +163,24 @@ program."
   (message "Showing file %s" file-name)
   (browse-url-of-file file-name))
 
+(cl-defmethod flex-compiler-markdown-export-css ((this markdown-export-flex-compiler))
+  "Return the style sheet file embedded in the output of THIS compiler.
+
+When the `css-file' slot is nil return the bundled GitHub style sheet,
+`flex-compile-markdown-export.css', which ships with this package; when it is
+the empty string return nil for no style sheet.  When the resolved file
+doesn't exist warn and return nil rather than failing the compilation."
+  (with-slots (css-file) this
+    (let ((file (if (null css-file)
+		    (expand-file-name "flex-compile-markdown-export.css"
+				      flex-compile-markdown-export--library-dir)
+		  (unless (string-empty-p css-file)
+		    (expand-file-name css-file)))))
+      (when (and file (not (file-exists-p file)))
+	(warn "CSS file doesn't exist, compiling without it: %s" file)
+	(setq file nil))
+      file)))
+
 (cl-defmethod flex-compiler-compile ((this markdown-export-flex-compiler))
   "Compile the Markdown file to HTML with pandoc and render the output.
 
@@ -163,8 +190,9 @@ standalone document with all resources embedded.
 
 THIS is the object instance."
   (config-prop-entry-set-required this)
-  (with-slots (config-file css-file frame-focus-command frame-focus-delay) this
-    (let* ((dst (flex-compiler-markdown-export-dest this))
+  (with-slots (config-file frame-focus-command frame-focus-delay) this
+    (let* ((css (flex-compiler-markdown-export-css this))
+	   (dst (flex-compiler-markdown-export-dest this))
 	   (args
 	    (append
 	     (list (or (executable-find "pandoc")
@@ -179,8 +207,8 @@ THIS is the object instance."
 		   ;; resources are resolved relative to the Markdown source
 		   (format "--resource-path=%s"
 			   (file-name-directory (expand-file-name config-file))))
-	     (when (and css-file (not (string-empty-p css-file)))
-	       (list (format "--css=%s" (expand-file-name css-file))))
+	     (when css
+	       (list (format "--css=%s" css)))
 	     (list "--embed-resources" (format "--output=%s" dst)))))
       (with-current-buffer (flex-compiler-conf-file-buffer this)
 	(let ((ret (shell-command-on-region

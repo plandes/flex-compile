@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 ### Added
 - `markdown-export` compiler that compiles Markdown to self-contained HTML
   with `pandoc` (GFM, browser rendered) mirroring the `org-export` compiler.
+- Bundled GitHub Markdown style sheet (`flex-compile-markdown-export.css`)
+  embedded by `markdown-export` when the `css-file` property is unset; set
+  `css-file` to override or to the empty string for no styling.
 
 ### Changed
 - Decouple Org export rendering from the `rend` program.  The `render-file'

@@ -387,10 +387,14 @@ to [self-contained
 HTML](https://pandoc.org/MANUAL.html#option--embed-resources) with
 [pandoc](https://pandoc.org), which must be installed on the `exec-path', and
 then shows the output in the browser.  Only HTML is currently supported.
+Output is styled with the bundled GitHub style sheet
+(`flex-compile-markdown-export.css'); set the CSS File property to another
+file to override it, or to the empty string for no styling.
 
 Properties:
   * Config File: The file to use for *configuring* the compiler.
-  * CSS File: An optional cascading style sheet embedded in the generated HTML.
+  * CSS File: The cascading style sheet embedded in the generated HTML.
+    When nil the bundled GitHub style sheet is used; when empty, no styling.
   * Output Directory: The output directory.
   * Frame Focus Command: 
     The command to refocus the Emacs frame after rendering the output (browser).
